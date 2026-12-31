@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Transformer Visualizer</title>
+  <meta name="description" content="Type a sentence and watch it flow through a toy transformer: tokens, embeddings, RoPE, attention, KV cache, feed-forward, residuals and sampling.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="container">
+    <h1>Transformer Visualizer</h1>
+    <p class="subtitle">Type a sentence and follow it through a tiny transformer, one step at a time</p>
+
+    <div class="card">
+      <label for="input">Your sentence</label>
+      <textarea id="input" rows="2" spellcheck="false">turn off the desk lamp</textarea>
+      <div class="presets">
+        <span class="muted">Try:</span>
+        <button class="chip-btn" data-preset="turn off the desk lamp">turn off the desk lamp</button>
+        <button class="chip-btn" data-preset="turn off the bedroom lamp">turn off the bedroom lamp</button>
+        <button class="chip-btn" data-preset="the cat sat on the mat">the cat sat on the mat</button>
+        <button class="chip-btn" data-preset="dog bites man">dog bites man</button>
+      </div>
+      <p class="note" id="trunc-note" hidden></p>
+    </div>
+
+    <nav class="pipeline" id="pipeline">
+      <a href="#s1">1 Tokens</a><span>→</span>
+      <a href="#s2">2 Position</a><span>→</span>
+      <a href="#s3">3 Attention</a><span>→</span>
+      <a href="#s4">4 KV cache</a><span>→</span>
+      <a href="#s5">5 Feed-forward</a><span>→</span>
+      <a href="#s6">6 Residual</a><span>→</span>
+      <a href="#s7">7 Generate</a><span>→</span>
+      <a href="#s8">8 Sampling</a>
+    </nav>
+
+    <p class="honest">
+      This is a <b>toy</b>: vectors have 8 numbers instead of thousands, and the attention weights are random
+      rather than trained. The <i>mechanics</i> are real; the specific patterns are not meaningful.
+      Steps 5–8 use small hand-made weights so you can read what each number means.
+    </p>
+
+    <!-- 1 -->
+    <section class="card step" id="s1">
+      <div class="step-head"><span class="num">1</span><h2>Tokenizer → token IDs → embedding table</h2></div>
+      <p class="lead">The text is split into tokens (the real GPT-4 tokenizer, <code>cl100k_base</code>). Each token ID picks one
+        row of a learned <b>embedding table</b>. It's a plain lookup, so <b>the same token always starts with the same vector</b>.</p>
+      <div class="tokens-visual" id="tok-chips"></div>
+      <div class="scroll" id="tok-table"></div>
+      <p class="note" id="tok-note"></p>
+    </section>
+
+    <!-- 2 -->
+    <section class="card step" id="s2">
+      <div class="step-head"><span class="num">2</span><h2>Positional encoding (RoPE)</h2></div>
+      <p class="lead">Attention by itself has no idea about word order. <b>RoPE</b> rotates each pair of numbers in q and k by an
+        angle that grows with the token's position. The dials show the rotation: grey is before, purple is after. The first pair
+        spins fast and the last pair barely moves.</p>
+      <label class="toggle"><input type="checkbox" id="rope-toggle" checked> RoPE on</label>
+      <div class="scroll" id="rope-table"></div>
+      <h3>Why it matters: <i>dog bites man</i> vs <i>man bites dog</i></h3>
+      <p class="lead">Below is the attention score between <b>dog</b> (asking, q) and <b>man</b> (answering, k) in three sentences
+        made of exactly the same words. Turn RoPE off and on with the toggle above.</p>
+      <div id="dog-demo"></div>
+    </section>
+
+    <!-- 3 -->
+    <section class="card step" id="s3">
+      <div class="step-head"><span class="num">3</span><h2>Attention</h2></div>
+      <p class="lead">W_q, W_k and W_v are <b>learned</b> weights. q, k and v are <b>computed</b> for each token
+        (q = W_q·x and so on). Each token's q is compared with every k to get scores; softmax turns the scores into weights; the
+        weights mix the V vectors. <b>Click a row</b> to see one token's view.</p>
+      <label class="toggle"><input type="checkbox" id="causal-toggle" checked> Causal mask (a token can only look at earlier tokens)</label>
+      <div class="attn-grid">
+        <div class="scroll" id="attn-matrix"></div>
+        <div id="attn-detail"></div>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="card step" id="s4">
+      <div class="step-head"><span class="num">4</span><h2>KV cache</h2></div>
+      <p class="lead">When generating, the model adds one token at a time. Past tokens never change (they never look
+        forward), so their K and V can be <b>saved and reused</b>. Each step only computes K and V for the new token, plus its q.</p>
+      <div class="controls-row">
+        <button class="small" id="kv-play">▶ Play</button>
+        <input type="range" id="kv-step" min="1" max="5" value="1">
+        <span class="mono" id="kv-label"></span>
+      </div>
+      <div id="kv-view"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="card step" id="s5">
+      <div class="step-head"><span class="num">5</span><h2>Feed-forward</h2></div>
+      <p class="lead">After attention, each token is processed <b>on its own</b>. W1 sets up <b>detectors</b>, ReLU switches off the ones
+        that come out negative, and W2 turns the ones still active into knowledge that gets <b>added</b>. Here every slot has a readable
+        meaning. Drag the sliders to choose how much attention pulled into the word <b>lamp</b>.</p>
+      <div class="sliders">
+        <label class="slider">desk <input type="range" id="ffn-desk" min="0" max="1" step="0.05"><span class="mono" id="ffn-desk-v"></span></label>
+        <label class="slider">bedroom <input type="range" id="ffn-bed" min="0" max="1" step="0.05"><span class="mono" id="ffn-bed-v"></span></label>
+        <label class="slider">off <input type="range" id="ffn-off" min="0" max="1" step="0.05"><span class="mono" id="ffn-off-v"></span></label>
+        <div class="slider-btns">
+          <button class="chip-btn" id="ffn-none">No attention (lamp alone)</button>
+          <button class="chip-btn" id="ffn-from-text">Use my sentence</button>
+        </div>
+      </div>
+      <div class="ffn-flow" id="ffn-view"></div>
+    </section>
+
+    <!-- 6 -->
+    <section class="card step" id="s6">
+      <div class="step-head"><span class="num">6</span><h2>Residual connections</h2></div>
+      <p class="lead">Every layer <b>adds</b> to a shared notepad (the <i>residual stream</i>) instead of overwriting it.
+        Switch to “replace” and see what JARVIS loses. This uses the feed-forward result from step 5.</p>
+      <div class="seg">
+        <label><input type="radio" name="res" value="add" checked> x + feed_forward(x)</label>
+        <label><input type="radio" name="res" value="replace"> feed_forward(x) only</label>
+      </div>
+      <div class="res-grid" id="res-view"></div>
+    </section>
+
+    <!-- 7 -->
+    <section class="card step" id="s7">
+      <div class="step-head"><span class="num">7</span><h2>Generation (autoregressive)</h2></div>
+      <p class="lead">Score every possible next token, softmax, pick one, append it, and repeat. This toy only looks at the
+        <b>last word</b> (a real model uses the whole context). Set the temperature to 0 (greedy) and watch it get stuck in a loop.</p>
+      <div class="controls-row">
+        <button class="small" id="gen-step">Next token</button>
+        <button class="small" id="gen-auto">▶ Auto</button>
+        <button class="small ghost" id="gen-reset">Reset</button>
+        <label class="slider inline">temperature <input type="range" class="temp" min="0" max="2" step="0.05"><span class="mono temp-v"></span></label>
+      </div>
+      <div id="gen-view"></div>
+    </section>
+
+    <!-- 8 -->
+    <section class="card step" id="s8">
+      <div class="step-head"><span class="num">8</span><h2>Sampling and temperature</h2></div>
+      <p class="lead">Always taking the top word is boring and loops, so models <b>roll weighted dice</b>. Temperature divides the
+        scores before softmax: low is safe and predictable, high is wild. Next word after <span class="mono">“The desk lamp is now”</span>:</p>
+      <div class="controls-row">
+        <label class="slider inline">temperature <input type="range" class="temp" min="0" max="2" step="0.05"><span class="mono temp-v"></span></label>
+        <button class="small" id="roll">🎲 Roll 100 times</button>
+      </div>
+      <div class="samp-grid">
+        <div><h3>Probabilities</h3><div id="samp-probs"></div></div>
+        <div><h3>100 rolls</h3><div id="samp-hist"><p class="muted">Press “Roll 100 times”.</p></div></div>
+      </div>
+      <p class="note" id="samp-note"></p>
+    </section>
+
+    <footer>
+      Built for learning · <a href="https://github.com/amoghj8/transformer-visualizer">source</a>
+    </footer>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
