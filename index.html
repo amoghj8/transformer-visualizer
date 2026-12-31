@@ -116,7 +116,7 @@
     <section class="card step" id="s6">
       <div class="step-head"><span class="num">6</span><h2>Residual connections</h2></div>
       <p class="lead">Every layer <b>adds</b> to a shared notepad (the <i>residual stream</i>) instead of overwriting it.
-        Switch to “replace” and see what JARVIS loses. This uses the feed-forward result from step 5.</p>
+        Imagine a smart-home voice assistant that has to turn “turn off the desk lamp” into a command like <code>control_device(name, action)</code>. Switch to “replace” and see what it loses. This uses the feed-forward result from step 5.</p>
       <div class="seg">
         <label><input type="radio" name="res" value="add" checked> x + feed_forward(x)</label>
         <label><input type="radio" name="res" value="replace"> feed_forward(x) only</label>

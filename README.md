@@ -9,7 +9,7 @@ Type a sentence and follow it through a tiny transformer, one step at a time.
 3. **Attention** — clickable attention matrix with a causal-mask toggle; q · k → softmax → weighted mix of V.
 4. **KV cache** — step through generation and watch K/V rows being reused instead of recomputed.
 5. **Feed-forward** — hand-made, readable detectors (`desk + lamp?`) with sliders.
-6. **Residual connections** — add vs replace, and what JARVIS's `control_device(...)` call loses.
+6. **Residual connections** — add vs replace, and what a smart-home assistant's `control_device(...)` command loses.
 7. **Generation** — autoregressive loop; greedy decoding gets stuck repeating itself.
 8. **Sampling and temperature** — live softmax with a temperature slider and a 100-roll histogram.
 

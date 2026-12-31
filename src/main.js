@@ -117,7 +117,7 @@ function renderTokens() {
   }
   $('#tok-chips').innerHTML = t.map((x) => chip(x)).join('');
   $('#tok-table').innerHTML = `<table class="heat">
-    <thead><tr><th>pos</th><th>token</th><th>ID</th><th colspan="${D}">embedding row: ${D} numbers here, 2,560 in Qwen3 4B</th></tr></thead>
+    <thead><tr><th>pos</th><th>token</th><th>ID</th><th colspan="${D}">embedding row: ${D} numbers here, 2,560 in Qwen3 4B, a small open model</th></tr></thead>
     <tbody>${t
       .map(
         (x, i) =>
@@ -338,7 +338,7 @@ function renderResidual() {
   if (!name) problems.push('it can\'t tell <b>which lamp</b>: no desk/bedroom detector fired');
   $('#res-view').innerHTML = `
     <div><h3>Vector after this layer</h3>${featBars(final)}</div>
-    <div class="toolcall-box"><h3>What JARVIS can call</h3>
+    <div class="toolcall-box"><h3>Command the assistant can build</h3>
       <pre class="toolcall ${ok ? 'ok' : 'bad'}">control_device(
   name="${name ?? '???'}",
   action="${action ?? '???'}"
@@ -360,9 +360,8 @@ const BIGRAM = {
   off: { and: 1.4, '.': 1.0 },
   on: { and: 1.3, '.': 1.1 },
   dark: { '.': 1.5, and: 0.8 },
-  and: { the: 2.0, jarvis: 0.6 },
-  jarvis: { says: 1.2, is: 1.0 },
-  says: { the: 0.8, '.': 0.5 },
+  and: { the: 2.0, it: 0.6 },
+  it: { is: 1.4, turns: 0.8 },
 };
 
 function hasLoop(words) {
@@ -435,7 +434,7 @@ function renderSampling() {
     T === 0
       ? '<b>T = 0, greedy:</b> always “off”. Fully predictable, but text generated this way loops (see step 7).'
       : T <= 0.3
-      ? `<b>T = ${T.toFixed(2)}:</b> almost always “off”. Good for <b>actions</b> like tool calls, which is why JARVIS uses 0.2.`
+      ? `<b>T = ${T.toFixed(2)}:</b> almost always “off”. Good for <b>actions</b> like tool calls, where an assistant must reliably pick “off” and never “purple”. Agents often use about 0.2 here.`
       : T <= 1
       ? `<b>T = ${T.toFixed(2)}:</b> mostly “off” with a little variety. A common default for chatting.`
       : `<b>T = ${T.toFixed(2)}:</b> the dice get wild. “purple” and even “banana” start to show up. This is where hallucination-like nonsense comes from.`;
